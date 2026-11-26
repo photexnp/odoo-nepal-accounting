@@ -12,7 +12,7 @@ with Bikram Sambat dates. Each report can be viewed, printed as PDF or exported 
 """,
     'author': "Subash Niraula",
     'website': "https://github.com/photexnp/odoo-nepal-accounting",
-    'depends': ['account', 'l10n_np'],
+    'depends': ['account', 'l10n_np_nfrs'],
     'data': [
         'security/nepal_accounting_security.xml',
         'security/ir.access.csv',
