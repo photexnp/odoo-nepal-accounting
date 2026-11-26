@@ -1,6 +1,6 @@
 {
     'name': "Nepal - Accounting",
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.0.1',
     'icon': '/account/static/description/l10n.png',
     'countries': ['np'],
     'category': 'Accounting/Localizations/Account Charts',
@@ -27,5 +27,6 @@ Nepal accounting localization
     'demo': [
         'demo/demo_company.xml',
     ],
+    'images': ['static/description/banner.png'],
     'license': 'LGPL-3',
 }
