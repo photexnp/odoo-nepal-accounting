@@ -3,7 +3,8 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import format_date
+from odoo.tools import format_date, format_datetime
+from odoo.tools.misc import formatLang
 
 from odoo.addons.nepal_accounting.tools import bs_calendar
 
@@ -28,6 +29,13 @@ AS_OF_REPORTS = {'balance_sheet', 'aged_receivable', 'aged_payable'}
 PARTY_FILTER_REPORTS = {'general_ledger', 'partner_ledger', 'aged_receivable', 'aged_payable', 'vat_sales', 'vat_purchase', 'tds'}
 BALANCE_SHEET_GROUPS = ('asset', 'liability', 'equity')
 PROFIT_LOSS_GROUPS = ('income', 'expense')
+# Category of each report, shown above its title
+REPORT_CATEGORIES = {
+    'trial_balance': 'statement', 'profit_loss': 'statement', 'balance_sheet': 'statement',
+    'general_ledger': 'book', 'day_book': 'book', 'cash_book': 'book', 'bank_book': 'book',
+    'partner_ledger': 'partner', 'aged_receivable': 'partner', 'aged_payable': 'partner',
+    'vat_sales': 'tax', 'vat_purchase': 'tax', 'vat_summary': 'tax', 'tds': 'tax',
+}
 AGING_BUCKETS = [(None, 0, "Not Due"), (1, 30, "1-30"), (31, 60, "31-60"), (61, 90, "61-90"), (91, 120, "91-120"), (121, None, "Older")]
 
 
@@ -183,15 +191,183 @@ class NpAccountingReport(models.TransientModel):
             raise UserError(self.env._("You can only print reports of the companies you are working in."))
         report = self.with_company(self.company_id)
         data = getattr(report, f'_report_{report.report_type}')()
+        category = REPORT_CATEGORIES[report.report_type]
+        now = fields.Datetime.now()
+        summary, status = report._report_summary(data)
+        for row in data['rows']:
+            row['display'] = [
+                report._display_cell(cell, column['type']) for cell, column in zip(row['cells'], data['columns'])
+            ]
         return {
-            'title': dict(REPORT_TYPES)[report.report_type],
+            'title': report._get_report_title(),
+            'category': category,
+            'category_label': report._category_labels()[category],
             'company': report.company_id,
             'period': report._period_label(),
             'filters': report._filter_labels(),
             'columns': data['columns'],
             'rows': data['rows'],
             'notes': data.get('notes', []),
+            'summary': summary,
+            'status': status,
+            'signatures': category == 'statement',
+            'printed': self.env._(
+                "Printed on %(bs)s BS (%(ad)s) by %(user)s",
+                bs=bs_calendar.format_bs(fields.Date.context_today(self, now)),
+                ad=format_datetime(self.env, now, dt_format='short'), user=self.env.user.name,
+            ),
         }
+
+    def _get_report_title(self):
+        return dict(self._fields['report_type']._description_selection(self.env))[self.report_type]
+
+    def _category_labels(self):
+        return {
+            'statement': self.env._("Financial Statement"),
+            'book': self.env._("Books of Account"),
+            'partner': self.env._("Partner Report"),
+            'tax': self.env._("Tax Report (IRD)"),
+        }
+
+    # Presentation --------------------------------------------------------------
+
+    def _format_amount(self, amount):
+        """Accounting style: (1,234.00) for negative amounts, a dash for zero."""
+        if not self.currency_id.round(amount):
+            return "-"
+        text = formatLang(self.env, abs(amount), digits=self.currency_id.decimal_places)
+        return f"({text})" if amount < 0 else text
+
+    def _display_cell(self, cell, column_type):
+        if cell is None:
+            return {'text': '', 'class': ''}
+        if column_type != 'amount':
+            return {'text': str(cell), 'class': ''}
+        css = 'np-num'
+        if not self.currency_id.round(cell):
+            css += ' np-zero'
+        elif cell < 0:
+            css += ' np-neg'
+        return {'text': self._format_amount(cell), 'class': css}
+
+    def _card(self, label, value, tone='neutral', count=False):
+        return {
+            'label': label,
+            'value': value,
+            'text': f"{value:,}" if count else self._format_amount(value),
+            'tone': tone,
+            'count': count,
+        }
+
+    def _report_summary(self, data):
+        """Key figures of the report, shown as cards above it, and whether it balances."""
+        rows, _ = data['rows'], self.env._
+        totals = [row['cells'] for row in rows if row['style'] == 'total']
+        subtotals = [row['cells'] for row in rows if row['style'] == 'subtotal']
+        lines = [row['cells'] for row in rows if row['style'] == 'line']
+        headers = [row['cells'] for row in rows if row['style'] == 'header']
+        report_type = self.report_type
+        summary, status = [], None
+
+        def balanced(difference, ok_label):
+            difference = self._round(difference)
+            if difference:
+                return {'ok': False, 'label': _("Out of balance by %s", self._format_amount(difference))}
+            return {'ok': True, 'label': ok_label}
+
+        def tone(value):
+            return 'positive' if value > 0 else 'negative' if value < 0 else 'neutral'
+
+        if report_type == 'trial_balance' and totals:
+            total = totals[-1]
+            summary = [
+                self._card(_("Period Debit"), total[4]), self._card(_("Period Credit"), total[5]),
+                self._card(_("Closing Debit"), total[6], 'primary'), self._card(_("Closing Credit"), total[7], 'primary'),
+            ]
+            status = balanced(total[6] - total[7], _("Balanced: total debits equal total credits"))
+        elif report_type == 'profit_loss' and len(subtotals) >= 6:
+            revenue, cost, _other_income, expenses, depreciation, finance = (row[1] for row in subtotals[:6])
+            net = totals[-1][1]
+            summary = [
+                self._card(_("Revenue"), revenue, 'primary'),
+                self._card(_("Gross Profit"), totals[0][1], tone(totals[0][1])),
+                self._card(_("Total Expenses"), self._round(cost + expenses + depreciation + finance)),
+                self._card(_("Net Profit") if net >= 0 else _("Net Loss"), net, tone(net)),
+            ]
+        elif report_type == 'balance_sheet' and totals and subtotals:
+            assets, equity_liabilities, equity = totals[0][1], totals[-1][1], subtotals[-1][1]
+            summary = [
+                self._card(_("Total Assets"), assets, 'primary'),
+                self._card(_("Total Liabilities"), self._round(equity_liabilities - equity)),
+                self._card(_("Total Equity"), equity, tone(equity)),
+            ]
+            status = balanced(assets - equity_liabilities, _("Balanced: assets equal equity and liabilities"))
+        elif report_type in ('general_ledger', 'cash_book', 'bank_book', 'partner_ledger'):
+            debit_label, credit_label = data['columns'][6]['label'], data['columns'][7]['label']
+            closing = sum(row[8] for row in totals)
+            summary = [
+                self._card(_("Parties") if report_type == 'partner_ledger' else _("Accounts"), len(headers), count=True),
+                self._card(_("Total %s", debit_label), self._round(sum(row[6] for row in totals))),
+                self._card(_("Total %s", credit_label), self._round(sum(row[7] for row in totals))),
+                # Over all the accounts of a ledger, the balances net to zero
+                self._card(_("Net Balance") if report_type == 'general_ledger' else _("Closing Balance"), self._round(closing), 'primary'),
+            ]
+        elif report_type == 'day_book' and totals:
+            entries = sum(1 for row in lines if row[0])
+            summary = [
+                self._card(_("Days"), len(headers), count=True), self._card(_("Entries"), entries, count=True),
+                self._card(_("Total Debit"), totals[-1][5], 'primary'), self._card(_("Total Credit"), totals[-1][6], 'primary'),
+            ]
+            status = balanced(totals[-1][5] - totals[-1][6], _("Balanced: every entry has equal debits and credits"))
+        elif report_type in ('aged_receivable', 'aged_payable') and totals:
+            buckets = totals[-1][2:8]
+            overdue_90 = self._round(buckets[4] + buckets[5])
+            summary = [
+                self._card(_("Total Open"), totals[-1][8], 'primary'),
+                self._card(_("Not Due"), buckets[0], 'positive' if buckets[0] else 'neutral'),
+                self._card(_("Overdue up to 90 Days"), self._round(buckets[1] + buckets[2] + buckets[3])),
+                self._card(_("Overdue over 90 Days"), overdue_90, 'negative' if overdue_90 else 'neutral'),
+            ]
+        elif report_type == 'vat_sales' and totals:
+            total = totals[-1]
+            summary = [
+                self._card(_("Invoices"), len(lines), count=True),
+                self._card(_("Taxable Sales"), total[7]), self._card(_("VAT Collected"), total[8], 'primary'),
+                self._card(_("Total Sales"), total[4]),
+            ]
+        elif report_type == 'vat_purchase' and totals:
+            total = totals[-1]
+            summary = [
+                self._card(_("Bills"), len(lines), count=True),
+                self._card(_("Taxable Purchases"), self._round(total[6] + total[8])),
+                self._card(_("Input VAT"), self._round(total[7] + total[9]), 'primary'),
+                self._card(_("Total Purchases"), total[4]),
+            ]
+        elif report_type == 'vat_summary' and totals:
+            output_vat, input_vat, net = totals[-1][1:4]
+            summary = [
+                self._card(_("Output VAT"), output_vat), self._card(_("Input VAT"), input_vat),
+                self._card(_("VAT Payable") if net >= 0 else _("VAT Refundable"), abs(net), 'negative' if net > 0 else 'positive'),
+            ]
+        elif report_type == 'tds':
+            sections = {}
+            current = None
+            for row in rows:
+                if row['style'] == 'header':
+                    current = row['cells'][0]
+                elif row['style'] == 'total':
+                    sections[current] = row['cells']
+            payable, receivable = [
+                next((cells for title, cells in sections.items() if title == label), None)
+                for label in (_("TDS Deducted from Payments (Payable)"), _("TDS Deducted by Customers (Receivable)"))
+            ]
+            summary = [
+                self._card(_("Deductions"), len(lines), count=True),
+                self._card(_("Taxable Amount"), self._round(sum(cells[5] for cells in sections.values()))),
+                self._card(_("TDS Payable"), payable[6] if payable else 0.0, 'primary'),
+                self._card(_("TDS Receivable"), receivable[6] if receivable else 0.0),
+            ]
+        return summary, status
 
     def _filter_labels(self):
         """The filters applied to the report, written in its header."""

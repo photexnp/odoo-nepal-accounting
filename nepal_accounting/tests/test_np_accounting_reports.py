@@ -246,9 +246,53 @@ class TestNpAccountingReports(AccountTestInvoicingCommon, HttpCase):
         response.raise_for_status()
         sheet = openpyxl.load_workbook(io.BytesIO(response.content)).active
         self.assertEqual(sheet['A1'].value, 'Trial Balance')
-        self.assertEqual(sheet['A5'].value, 'Code')
-        amounts = [cell.value for row in sheet.iter_rows(min_row=6) for cell in row[2:] if isinstance(cell.value, (int, float))]
-        self.assertIn(20000.0, amounts)
+        header = next(row[0].row for row in sheet.iter_rows() if row[0].value == 'CODE')
+        rent = next(row for row in sheet.iter_rows(min_row=header + 1) if row[0].value == '520200')
+        self.assertEqual(rent[6].value, 20000)
+        self.assertEqual(rent[6].number_format, '#,##0.00;[Red](#,##0.00);"-"')
+        self.assertEqual(sheet.freeze_panes, f'A{header + 1}')
+
+    def test_presentation(self):
+        wizard, trial_balance = self._report('trial_balance')
+        self.assertEqual(trial_balance['category_label'], "Financial Statement")
+        self.assertTrue(trial_balance['status']['ok'])
+        self.assertEqual([card['label'] for card in trial_balance['summary']], ["Period Debit", "Period Credit", "Closing Debit", "Closing Credit"])
+        self.assertTrue(trial_balance['signatures'])
+        self.assertEqual(wizard._format_amount(-1234.5), "(1,234.50)")
+        self.assertEqual(wizard._format_amount(0.0), "-")
+        _wizard, profit_loss = self._report('profit_loss')
+        net_row = profit_loss['rows'][-1]['display'][1]
+        self.assertEqual(net_row, {'text': "(12,000.00)", 'class': 'np-num np-neg'})
+        net = profit_loss['summary'][-1]
+        self.assertEqual((net['label'], net['value'], net['tone'], net['text']), ("Net Loss", -12000.0, 'negative', "(12,000.00)"))
+        _wizard, balance_sheet = self._report('balance_sheet')
+        self.assertTrue(balance_sheet['status']['ok'])
+        _wizard, vat = self._report('vat_summary')
+        self.assertEqual(vat['summary'][-1]['label'], "VAT Payable")
+        self.assertEqual(vat['summary'][-1]['value'], 520.0)
+        _wizard, day_book = self._report('day_book')
+        self.assertFalse(day_book['signatures'])
+        self.assertEqual(day_book['category_label'], "Books of Account")
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'nepal_accounting.action_report_np_accounting_pdf', wizard.ids,
+        )[0].decode()
+        for marker in ('np-card', 'np-status np-ok', 'Prepared by', 'Financial Statement'):
+            self.assertIn(marker, html)
+
+    def test_pdf_page_band(self):
+        report = self.env['ir.actions.report']
+        if not hasattr(report, '_prepare_wkhtmltopdf_html'):
+            self.skipTest("the wkhtmltopdf engine module is not installed")
+        wizard, _data = self._report('day_book')
+        html = report._render_qweb_html(
+            'nepal_accounting.action_report_np_accounting_pdf', wizard.ids, data={'report_type': 'pdf'},
+        )[0]
+        _bodies, res_ids, header, footer, _args = report._prepare_wkhtmltopdf_html(html, report_model='np.accounting.report')
+        self.assertEqual(res_ids, wizard.ids)
+        self.assertIsNone(footer)
+        self.assertIn(self.env.company.name, header)
+        self.assertIn('Day Book', header)
+        self.assertIn('class="topage"', header)
 
     def test_other_users_cannot_download_a_report(self):
         wizard, _data = self._report('trial_balance')

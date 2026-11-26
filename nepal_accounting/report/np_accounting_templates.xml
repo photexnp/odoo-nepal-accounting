@@ -1,44 +1,190 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <template id="report_np_accounting_styles">
+        <style>
+            .np-report { color: #1f2937; font-size: 11px; line-height: 1.35; }
+            .np-report table { border-collapse: collapse; width: 100%; }
+            .np-accent { height: 4px; background: #dc143c; border-bottom: 3px solid #003893; margin: 0 0 14px 0; }
+
+            .np-head td { vertical-align: top; padding: 0; }
+            .np-logo { max-height: 52px; max-width: 150px; margin-bottom: 6px; }
+            .np-company-name { font-size: 15px; font-weight: 700; color: #0b2a5b; }
+            .np-company-line { color: #4b5563; font-size: 10.5px; }
+            .np-pan { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 10px;
+                      background: #eef3fb; color: #003893; font-weight: 700; font-size: 10px; }
+            .np-title-cell { text-align: right; }
+            .np-kicker { text-transform: uppercase; letter-spacing: 1.5px; font-size: 9.5px; font-weight: 700; color: #dc143c; }
+            .np-title { font-size: 24px; font-weight: 700; color: #0b2a5b; margin: 2px 0 4px 0; }
+            .np-period { display: inline-block; padding: 4px 10px; border-radius: 4px; background: #0b2a5b;
+                         color: #ffffff; font-size: 10.5px; font-weight: 600; }
+
+            .np-filters { margin: 0 0 12px 0; }
+            .np-chip { display: inline-block; margin: 0 4px 4px 0; padding: 3px 9px; border-radius: 10px;
+                       border: 1px solid #c9d6ea; background: #f5f8fd; color: #374151; font-size: 10px; }
+
+            .np-report table.np-cards { border-collapse: separate; border-spacing: 8px 0; margin: 0 0 12px 0; table-layout: fixed; }
+            .np-card { border: 1px solid #d9e1ee; border-top: 4px solid #9aa9c2; border-radius: 6px; padding: 8px 10px;
+                       background: #ffffff; vertical-align: top; }
+            .np-card-label { text-transform: uppercase; letter-spacing: 0.6px; font-size: 9px; color: #6b7280; font-weight: 700; }
+            .np-card-value { font-size: 16px; font-weight: 700; color: #111827; margin-top: 3px; white-space: nowrap; }
+            .np-card.np-tone-primary { border-top-color: #003893; }
+            .np-card.np-tone-primary .np-card-value { color: #003893; }
+            .np-card.np-tone-positive { border-top-color: #15803d; }
+            .np-card.np-tone-positive .np-card-value { color: #15803d; }
+            .np-card.np-tone-negative { border-top-color: #dc143c; }
+            .np-card.np-tone-negative .np-card-value { color: #b91c1c; }
+
+            .np-status { margin: 0 0 12px 0; padding: 7px 12px; border-radius: 6px; font-weight: 700; font-size: 11px; }
+            .np-status.np-ok { background: #ecfdf3; color: #166534; border: 1px solid #b7ebc9; }
+            .np-status.np-bad { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+            .np-table thead { display: table-header-group; }
+            .np-table tr { page-break-inside: avoid; }
+            .np-table th { background: #0b2a5b; color: #ffffff; font-weight: 700; font-size: 9.5px; text-transform: uppercase;
+                           letter-spacing: 0.4px; padding: 7px 8px; border: 0; text-align: left; }
+            .np-table th.np-num { text-align: right; }
+            .np-table td { padding: 5px 8px; border-bottom: 1px solid #e5eaf2; vertical-align: top; }
+            .np-table tr.np-line:nth-child(even) td { background: #f8fafd; }
+            .np-table td.np-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+            .np-table td.np-neg { color: #b91c1c; }
+            .np-table td.np-zero { color: #9ca3af; }
+            .np-table tr.np-header td { background: #eef3fb; color: #0b2a5b; font-weight: 700; border-left: 3px solid #003893;
+                                        border-bottom: 1px solid #c9d6ea; padding-top: 7px; padding-bottom: 7px; }
+            .np-table tr.np-header td + td { border-left: 0; }
+            .np-table tr.np-subtotal td { font-weight: 700; background: #fbfcfe; border-top: 1px solid #c9d6ea; }
+            .np-table tr.np-total td { font-weight: 700; background: #e6edf8; color: #0b2a5b; border-top: 2px solid #003893;
+                                       border-bottom: 3px double #003893; }
+
+            .np-notes { margin-top: 10px; }
+            .np-note { padding: 6px 10px; border-left: 3px solid #dc143c; background: #fff7f8; margin-bottom: 4px; font-weight: 600; }
+            .np-empty { padding: 26px; text-align: center; color: #6b7280; border: 1px dashed #c9d6ea; border-radius: 6px; }
+
+            .np-signatures { margin-top: 46px; page-break-inside: avoid; }
+            .np-signatures td { width: 33%; padding: 0 18px; text-align: center; vertical-align: bottom; }
+            .np-sign-line { border-top: 1px solid #374151; padding-top: 4px; font-weight: 700; color: #374151; }
+            .np-sign-hint { color: #9ca3af; font-size: 9.5px; }
+            .np-printed { margin-top: 18px; color: #9ca3af; font-size: 9px; text-align: right; }
+
+            .np-footer { border-top: 1px solid #d9e1ee; padding-top: 4px; color: #6b7280; font-size: 9px; }
+        </style>
+    </template>
+
+    <template id="report_np_accounting_document">
+        <t t-set="company" t-value="report['company']"/>
+        <div class="np-report">
+            <t t-call="nepal_accounting.report_np_accounting_styles"/>
+            <table class="np-head">
+                <tr>
+                    <td style="width: 52%;">
+                        <img t-if="company.logo and not company.uses_default_logo" class="np-logo" t-att-src="image_data_uri(company.logo)" alt="Logo"/>
+                        <div class="np-company-name" t-out="company.name"/>
+                        <div class="np-company-line" t-out="', '.join(filter(None, [company.street, company.street2, company.city, company.country_id.name]))"/>
+                        <div class="np-company-line" t-if="company.phone or company.email"
+                             t-out="' · '.join(filter(None, [company.phone, company.email]))"/>
+                        <span t-if="company.vat" class="np-pan">PAN <t t-out="company.vat"/></span>
+                    </td>
+                    <td class="np-title-cell">
+                        <div class="np-kicker" t-out="report['category_label']"/>
+                        <div class="np-title" t-out="report['title']"/>
+                        <span class="np-period" t-out="report['period']"/>
+                    </td>
+                </tr>
+            </table>
+            <div class="np-accent" style="margin-top: 12px;"/>
+
+            <div t-if="report['filters']" class="np-filters">
+                <span t-foreach="report['filters']" t-as="label" class="np-chip" t-out="label"/>
+            </div>
+
+            <table t-if="report['summary']" class="np-cards">
+                <tr>
+                    <td t-foreach="report['summary']" t-as="card" t-att-class="'np-card np-tone-' + card['tone']">
+                        <div class="np-card-label" t-out="card['label']"/>
+                        <div class="np-card-value" t-out="card['text']"/>
+                    </td>
+                </tr>
+            </table>
+
+            <div t-if="report['status']" t-att-class="'np-status ' + ('np-ok' if report['status']['ok'] else 'np-bad')">
+                <t t-out="'✓' if report['status']['ok'] else '!'"/> <t t-out="report['status']['label']"/>
+            </div>
+
+            <table t-if="report['rows']" class="np-table">
+                <thead>
+                    <tr>
+                        <th t-foreach="report['columns']" t-as="column"
+                            t-att-class="'np-num' if column['type'] == 'amount' else None" t-out="column['label']"/>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="report['rows']" t-as="row" t-att-class="'np-' + row['style']">
+                        <t t-foreach="row['display']" t-as="cell">
+                            <td t-att-class="cell['class'] or None"
+                                t-att-style="'padding-left: %spx;' % (8 + 16 * row['level']) if cell_first and row['level'] else None"
+                                t-out="cell['text']"/>
+                        </t>
+                    </tr>
+                </tbody>
+            </table>
+            <div t-else="" class="np-empty">No entries for this period and these filters.</div>
+
+            <div t-if="report['notes']" class="np-notes">
+                <div t-foreach="report['notes']" t-as="note" class="np-note" t-out="note"/>
+            </div>
+
+            <table t-if="report['signatures']" class="np-signatures">
+                <tr>
+                    <td><div class="np-sign-line">Prepared by</div><div class="np-sign-hint">Accountant</div></td>
+                    <td><div class="np-sign-line">Checked by</div><div class="np-sign-hint">Finance Manager</div></td>
+                    <td><div class="np-sign-line">Approved by</div><div class="np-sign-hint">Director / Proprietor</div></td>
+                </tr>
+            </table>
+            <div class="np-printed" t-out="report['printed']"/>
+        </div>
+    </template>
+
     <template id="report_np_accounting">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
                 <t t-set="report" t-value="reports[o.id]"/>
-                <t t-call="web.internal_layout">
-                    <div class="page o_np_accounting_report">
-                        <h3 class="mb-0" t-out="report['title']"/>
-                        <div class="mb-1"><strong t-out="report['company'].name"/><span t-if="report['company'].vat">, PAN <t t-out="report['company'].vat"/></span></div>
-                        <div t-att-class="'text-muted' + ('' if report['filters'] else ' mb-3')" t-out="report['period']"/>
-                        <div t-if="report['filters']" class="mb-3 text-muted small" t-out="'; '.join(report['filters'])"/>
-                        <table class="table table-sm o_np_accounting_table" style="font-size: 11px;">
-                            <thead>
-                                <tr>
-                                    <t t-foreach="report['columns']" t-as="column">
-                                        <th t-att-class="'text-end' if column['type'] == 'amount' else 'text-start'" t-out="column['label']"/>
-                                    </t>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <t t-foreach="report['rows']" t-as="row">
-                                    <tr t-att-class="{'header': 'fw-bold table-light', 'subtotal': 'fw-bold', 'total': 'fw-bold border-top border-dark'}.get(row['style'], '')">
-                                        <t t-foreach="row['cells']" t-as="cell">
-                                            <t t-set="column" t-value="report['columns'][cell_index]"/>
-                                            <td t-if="column['type'] == 'amount'" class="text-end text-nowrap">
-                                                <t t-if="cell is not None" t-out="cell" t-options="{'widget': 'float', 'precision': o.currency_id.decimal_places}"/>
-                                            </td>
-                                            <td t-else="" t-att-style="'padding-left: %spx' % (6 + 14 * row['level']) if cell_first else None">
-                                                <t t-if="cell is not None" t-out="cell"/>
-                                            </td>
-                                        </t>
-                                    </tr>
-                                </t>
-                            </tbody>
-                        </table>
-                        <p t-foreach="report['notes']" t-as="note" class="fw-bold" t-out="note"/>
-                        <p t-if="not report['rows']" class="text-muted">No entries for this period.</p>
+                <div class="article" t-att-data-oe-model="o._name" t-att-data-oe-id="o.id">
+                    <div class="page">
+                        <t t-call="nepal_accounting.report_np_accounting_document"/>
                     </div>
-                </t>
+                </div>
             </t>
         </t>
+    </template>
+
+    <template id="report_np_accounting_page_band">
+        &lt;!DOCTYPE html&gt;
+        <html>
+            <head>
+                <meta charset="utf-8"/>
+                <script>
+                    function subst() {
+                        var vars = {};
+                        var query = document.location.search.substring(1).split('&amp;');
+                        for (var i in query) {
+                            var pair = query[i].split('=', 2);
+                            vars[pair[0]] = unescape(pair[1]);
+                        }
+                        var names = {'sitepage': 'page', 'sitepages': 'topage'};
+                        for (var name in names) {
+                            var nodes = document.getElementsByClassName(names[name]);
+                            for (var j = 0; j &lt; nodes.length; ++j) {
+                                nodes[j].textContent = vars[name];
+                            }
+                        }
+                    }
+                </script>
+            </head>
+            <body onload="subst()" style="margin: 0; font-family: Lato, Helvetica, Arial, sans-serif;">
+                <div style="border-bottom: 1px solid #d9e1ee; padding-bottom: 3px; color: #6b7280; font-size: 9px;">
+                    <span style="float: right;">Page <span class="page"/> / <span class="topage"/></span>
+                    <strong style="color: #0b2a5b;" t-out="company.name"/> · <t t-out="title"/> · <t t-out="period"/>
+                </div>
+            </body>
+        </html>
     </template>
 </odoo>
