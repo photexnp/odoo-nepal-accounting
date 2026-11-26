@@ -25,6 +25,7 @@ REPORT_TYPES = [
 ]
 # Reports that show a position at the end date instead of the movements of a period
 AS_OF_REPORTS = {'balance_sheet', 'aged_receivable', 'aged_payable'}
+PARTY_FILTER_REPORTS = {'general_ledger', 'partner_ledger', 'aged_receivable', 'aged_payable', 'vat_sales', 'vat_purchase', 'tds'}
 BALANCE_SHEET_GROUPS = ('asset', 'liability', 'equity')
 PROFIT_LOSS_GROUPS = ('income', 'expense')
 AGING_BUCKETS = [(None, 0, "Not Due"), (1, 30, "1-30"), (31, 60, "31-60"), (61, 90, "61-90"), (91, 120, "91-120"), (121, None, "Older")]
@@ -73,14 +74,34 @@ class NpAccountingReport(models.TransientModel):
         [('posted', "Posted Entries"), ('all', "All Entries")], string="Entries", required=True, default='posted',
     )
     journal_ids = fields.Many2many('account.journal', string="Journals", domain="[('company_id', '=', company_id)]")
-    account_ids = fields.Many2many('account.account', string="Accounts")
+    account_ids = fields.Many2many('account.account', string="Account Heads")
     partner_ids = fields.Many2many('res.partner', string="Partners")
+    party_type = fields.Selection(selection='_selection_party_type', string="Party Type", default='all', required=True)
+    employee_partner_ids = fields.Many2many('res.partner', compute='_compute_employee_partner_ids')
     partner_type = fields.Selection(
         [('customer', "Receivable"), ('supplier', "Payable"), ('both', "Receivable and Payable")],
         string="Partner Accounts", default='both', required=True,
     )
     show_zero_balance = fields.Boolean(string="Show Accounts Without Balance")
     is_as_of_report = fields.Boolean(compute='_compute_is_as_of_report')
+
+    def _selection_party_type(self):
+        types = [('all', self.env._("All Parties")), ('customer', self.env._("Customers")), ('supplier', self.env._("Vendors"))]
+        # Employees are partners through the Employees app, which this app does not require
+        if 'hr.employee' in self.env:
+            types.append(('employee', self.env._("Employees")))
+        return types
+
+    @api.depends('company_id')
+    def _compute_employee_partner_ids(self):
+        for wizard in self:
+            wizard.employee_partner_ids = wizard._get_employee_partners()
+
+    def _get_employee_partners(self):
+        if 'hr.employee' not in self.env:
+            return self.env['res.partner']
+        employees = self.env['hr.employee'].with_context(active_test=False).search([('company_id', '=', self.company_id.id)])
+        return employees.work_contact_id
 
     def _selection_fiscal_year(self):
         current = bs_calendar.fiscal_year_of(fields.Date.context_today(self))
@@ -166,10 +187,26 @@ class NpAccountingReport(models.TransientModel):
             'title': dict(REPORT_TYPES)[report.report_type],
             'company': report.company_id,
             'period': report._period_label(),
+            'filters': report._filter_labels(),
             'columns': data['columns'],
             'rows': data['rows'],
             'notes': data.get('notes', []),
         }
+
+    def _filter_labels(self):
+        """The filters applied to the report, written in its header."""
+        labels = []
+        if self.target_move == 'all':
+            labels.append(self.env._("Entries: all, including drafts"))
+        if self.journal_ids and self.report_type not in AS_OF_REPORTS:
+            labels.append(self.env._("Journals: %s", ", ".join(self.journal_ids.mapped('name'))))
+        if self.account_ids and self.report_type in ('trial_balance', 'general_ledger', 'cash_book', 'bank_book'):
+            labels.append(self.env._("Account heads: %s", ", ".join(f"{a.code} {a.name}" for a in self.account_ids)))
+        if self.report_type == 'general_ledger' and self.party_type != 'all':
+            labels.append(self.env._("Party type: %s", dict(self._selection_party_type())[self.party_type]))
+        if self.partner_ids and self.report_type in PARTY_FILTER_REPORTS:
+            labels.append(self.env._("Parties: %s", ", ".join(self.partner_ids.mapped('display_name'))))
+        return labels
 
     def _period_label(self):
         bs_to = bs_calendar.format_bs(self.date_to)
@@ -434,8 +471,24 @@ class NpAccountingReport(models.TransientModel):
             'rows': rows,
         }
 
+    def _party_domain(self):
+        """Journal items of the selected parties (with their contacts) and party type."""
+        domain = []
+        if self.partner_ids:
+            domain.append(('partner_id', 'child_of', self.partner_ids.ids))
+        if self.party_type == 'customer':
+            domain.append(('partner_id.customer_rank', '>', 0))
+        elif self.party_type == 'supplier':
+            domain.append(('partner_id.supplier_rank', '>', 0))
+        elif self.party_type == 'employee':
+            domain.append(('partner_id', 'in', self._get_employee_partners().ids))
+        return domain
+
     def _report_general_ledger(self):
-        return self._ledger(self.account_ids or None, False, self.env._("Debit"), self.env._("Credit"))
+        return self._ledger(
+            self.account_ids or None, False, self.env._("Debit"), self.env._("Credit"),
+            extra_domain=self._party_domain(),
+        )
 
     def _liquidity_accounts(self, journal_type):
         journals = self.env['account.journal'].search([

@@ -54,6 +54,8 @@ class NpAccountingReportController(Controller):
         company = data['company']
         sheet.write(1, 0, f"{company.name}, PAN {company.vat}" if company.vat else company.name)
         sheet.write(2, 0, data['period'])
+        if data['filters']:
+            sheet.write(3, 0, '; '.join(data['filters']))
         header_format = workbook.add_format({'bold': True, 'bottom': 1})
         header_amount_format = workbook.add_format({'bold': True, 'bottom': 1, 'align': 'right'})
         columns = data['columns']

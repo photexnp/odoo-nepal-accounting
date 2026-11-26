@@ -26,6 +26,11 @@
                         <field name="account_ids" widget="many2many_tags" options="{'no_create': True}"
                                invisible="report_type not in ('trial_balance', 'general_ledger', 'cash_book', 'bank_book')"/>
                         <field name="partner_type" invisible="report_type != 'partner_ledger'"/>
+                        <field name="party_type" invisible="report_type != 'general_ledger'"/>
+                        <field name="employee_partner_ids" invisible="1"/>
+                        <field name="partner_ids" string="Parties" widget="many2many_tags" options="{'no_create': True}"
+                               invisible="report_type != 'general_ledger'"
+                               domain="[('customer_rank', '>', 0)] if party_type == 'customer' else [('supplier_rank', '>', 0)] if party_type == 'supplier' else [('id', 'in', employee_partner_ids)] if party_type == 'employee' else []"/>
                         <field name="partner_ids" widget="many2many_tags" options="{'no_create': True}"
                                invisible="report_type not in ('partner_ledger', 'aged_receivable', 'aged_payable', 'vat_sales', 'vat_purchase', 'tds')"/>
                         <field name="show_zero_balance" invisible="report_type != 'trial_balance'"/>

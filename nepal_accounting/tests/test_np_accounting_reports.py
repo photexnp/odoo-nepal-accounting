@@ -142,6 +142,59 @@ class TestNpAccountingReports(AccountTestInvoicingCommon, HttpCase):
         closing = next(row for row in data['rows'] if row['style'] == 'total')['cells']
         self.assertEqual(closing[8], -1130.0, "the credit note is still open")
 
+    def _ledger_lines(self, data):
+        return [row['cells'] for row in data['rows'] if row['style'] == 'line']
+
+    def test_general_ledger_party_filter(self):
+        _wizard, data = self._report('general_ledger', partner_ids=[Command.set(self.partner_a.ids)])
+        lines = self._ledger_lines(data)
+        self.assertTrue(lines)
+        self.assertEqual({line[4] for line in lines}, {self.partner_a.name}, "only the party's journal items")
+        accounts = {row['cells'][0].split()[0] for row in data['rows'] if row['style'] == 'header'}
+        self.assertIn('120100', accounts)
+        self.assertIn('410100', accounts)
+        self.assertNotIn('520200', accounts, "the rent has no party")
+        self.assertIn(f"Parties: {self.partner_a.display_name}", data['filters'])
+
+    def test_general_ledger_party_type(self):
+        _wizard, data = self._report('general_ledger', party_type='supplier')
+        self.assertEqual({line[4] for line in self._ledger_lines(data)}, {self.partner_b.name})
+        self.assertIn("Party type: Vendors", data['filters'])
+        _wizard, data = self._report('general_ledger', party_type='customer')
+        self.assertEqual({line[4] for line in self._ledger_lines(data)}, {self.partner_a.name, self.partner_b.name})
+
+    def test_general_ledger_party_and_account_heads(self):
+        receivable = self.company_data['default_account_receivable']
+        _wizard, data = self._report(
+            'general_ledger', partner_ids=[Command.set(self.partner_a.ids)], account_ids=[Command.set(receivable.ids)],
+        )
+        headers = [row['cells'][0] for row in data['rows'] if row['style'] == 'header']
+        self.assertEqual(headers, [f"{receivable.code} {receivable.name}"])
+        closing = next(row for row in data['rows'] if row['style'] == 'total')['cells']
+        self.assertEqual(closing[8], -1130.0, "same as the partner ledger")
+        self.assertIn(f"Account heads: {receivable.code} {receivable.name}", data['filters'])
+
+    def test_general_ledger_employee_party_type(self):
+        if 'hr.employee' not in self.env:
+            self.skipTest("the Employees app is not installed")
+        # Creating employees needs HR rights, which the accountant does not have
+        employee = self.env['hr.employee'].sudo().create({'name': "Rusha Khanal", 'company_id': self.env.company.id})
+        salaries = self.env['account.account'].search(
+            self.env['account.account']._check_company_domain(self.env.company) + [('code', '=', '520100')],
+        )
+        entry = self.env['account.move'].create({
+            'move_type': 'entry',
+            'date': '2025-11-26',
+            'line_ids': [
+                Command.create({'account_id': salaries.id, 'partner_id': employee.work_contact_id.id, 'debit': 2000}),
+                Command.create({'account_id': self.bank_journal.default_account_id.id, 'partner_id': employee.work_contact_id.id, 'credit': 2000}),
+            ],
+        })
+        entry.action_post()
+        _wizard, data = self._report('general_ledger', party_type='employee')
+        self.assertEqual({line[4] for line in self._ledger_lines(data)}, {"Rusha Khanal"})
+        self.assertEqual(sorted(line[6] for line in self._ledger_lines(data)), [0.0, 2000.0])
+
     def test_aged_receivable(self):
         _wizard, data = self._report('aged_receivable', period_type='custom', date_from='2025-07-17', date_to='2025-12-31')
         rows = {row['cells'][0]: row['cells'] for row in data['rows'] if row['style'] == 'line'}
