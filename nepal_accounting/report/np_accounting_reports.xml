@@ -13,7 +13,7 @@
     </record>
 
     <record id="action_report_np_accounting_pdf" model="ir.actions.report">
-        <field name="name">Nepal Accounting Report</field>
+        <field name="name">Accounting Report</field>
         <field name="model">np.accounting.report</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">nepal_accounting.report_np_accounting</field>

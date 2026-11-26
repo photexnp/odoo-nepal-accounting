@@ -1,11 +1,11 @@
-# Nepal Accounting for Odoo
+# Accounting for Odoo (Nepal)
 
 Odoo 20.0 modules for Nepali businesses on Odoo Community:
 
 | Module | What it adds |
 | --- | --- |
-| `nepal_accounting` | **Nepal Accounting** app: journal entries, Day Book and all financial reports, by Nepali fiscal year (Shrawan to Asar) with Bikram Sambat dates. View on screen, print as PDF, export to Excel. |
-| `l10n_np_nfrs` | **Nepal Accounting - L10n_np_nfrs** localization: chart of accounts, VAT 13%, exempt, zero-rated and import VAT, TDS 1.5% / 10% / 15%, fiscal positions, PAN. |
+| `nepal_accounting` | **Accounting** app: journal entries, Day Book and all financial reports, by Nepali fiscal year (Shrawan to Asar) with Bikram Sambat dates. View on screen, print as PDF, export to Excel. |
+| `l10n_np_nfrs` | **Accounting (l10n_np_nfrs)** localization: chart of accounts, VAT 13%, exempt, zero-rated and import VAT, TDS 1.5% / 10% / 15%, fiscal positions, PAN. |
 
 ![Trial Balance](nepal_accounting/static/description/screenshot_trial_balance.png)
 
@@ -22,7 +22,7 @@ journal items, and filtered by journals, accounts and partners where it applies.
 ## Installation
 
 1. Put both folders in a directory on your Odoo addons path.
-2. Update the apps list, then install **Nepal Accounting** (it installs `l10n_np_nfrs`).
+2. Update the apps list, then install **Accounting** (it installs `l10n_np_nfrs`).
 3. For a new Nepali company, choose the *Nepal* chart of accounts in the accounting settings.
 
 Check the tax rates and accounts with your accountant before going live.

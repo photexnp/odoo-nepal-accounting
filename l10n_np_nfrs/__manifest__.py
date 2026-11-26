@@ -1,6 +1,6 @@
 {
-    'name': "Nepal Accounting - L10n_np_nfrs",
-    'version': '20.0.1.0.2',
+    'name': "Accounting (l10n_np_nfrs)",
+    'version': '20.0.1.0.3',
     'icon': '/account/static/description/l10n.png',
     'countries': ['np'],
     'category': 'Accounting/Localizations/Account Charts',
