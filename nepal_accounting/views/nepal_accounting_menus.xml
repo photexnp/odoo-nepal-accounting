@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_np_report_trial_balance" model="ir.actions.act_window">
+        <field name="name">Trial Balance</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'trial_balance'}</field>
+    </record>
+
+    <record id="action_np_report_profit_loss" model="ir.actions.act_window">
+        <field name="name">Profit and Loss</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'profit_loss'}</field>
+    </record>
+
+    <record id="action_np_report_balance_sheet" model="ir.actions.act_window">
+        <field name="name">Balance Sheet</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'balance_sheet'}</field>
+    </record>
+
+    <record id="action_np_report_day_book" model="ir.actions.act_window">
+        <field name="name">Day Book</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'day_book'}</field>
+    </record>
+
+    <record id="action_np_report_general_ledger" model="ir.actions.act_window">
+        <field name="name">General Ledger</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'general_ledger'}</field>
+    </record>
+
+    <record id="action_np_report_cash_book" model="ir.actions.act_window">
+        <field name="name">Cash Book</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'cash_book'}</field>
+    </record>
+
+    <record id="action_np_report_bank_book" model="ir.actions.act_window">
+        <field name="name">Bank Book</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'bank_book'}</field>
+    </record>
+
+    <record id="action_np_report_partner_ledger" model="ir.actions.act_window">
+        <field name="name">Partner Ledger</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'partner_ledger'}</field>
+    </record>
+
+    <record id="action_np_report_aged_receivable" model="ir.actions.act_window">
+        <field name="name">Aged Receivables</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'aged_receivable'}</field>
+    </record>
+
+    <record id="action_np_report_aged_payable" model="ir.actions.act_window">
+        <field name="name">Aged Payables</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'aged_payable'}</field>
+    </record>
+
+    <record id="action_np_report_vat_sales" model="ir.actions.act_window">
+        <field name="name">VAT Sales Register</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'vat_sales'}</field>
+    </record>
+
+    <record id="action_np_report_vat_purchase" model="ir.actions.act_window">
+        <field name="name">VAT Purchase Register</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'vat_purchase'}</field>
+    </record>
+
+    <record id="action_np_report_vat_summary" model="ir.actions.act_window">
+        <field name="name">VAT Summary</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'vat_summary'}</field>
+    </record>
+
+    <record id="action_np_report_tds" model="ir.actions.act_window">
+        <field name="name">TDS Report</field>
+        <field name="res_model">np.accounting.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="np_accounting_report_view_form"/>
+        <field name="target">new</field>
+        <field name="context">{'default_report_type': 'tds'}</field>
+    </record>
+
+    <menuitem id="menu_np_accounting_root" name="Nepal Accounting" sequence="45"
+              web_icon="nepal_accounting,static/description/icon.png"
+              groups="account.group_account_readonly"/>
+
+    <menuitem id="menu_np_accounting_entries" name="Entries" parent="menu_np_accounting_root" sequence="10">
+        <menuitem id="menu_np_journal_entries" name="Journal Entries" action="account.action_move_journal_line" sequence="10"/>
+        <menuitem id="menu_np_journal_items" name="Journal Items" action="account.action_account_moves_all" sequence="20"/>
+        <menuitem id="menu_np_customer_invoices" name="Customer Invoices" action="account.action_move_out_invoice_type" sequence="30"/>
+        <menuitem id="menu_np_vendor_bills" name="Vendor Bills" action="account.action_move_in_invoice_type" sequence="40"/>
+        <menuitem id="menu_np_payments_received" name="Payments Received" action="account.action_account_payments" sequence="50"/>
+        <menuitem id="menu_np_payments_made" name="Payments Made" action="account.action_account_payments_payable" sequence="60"/>
+    </menuitem>
+
+    <menuitem id="menu_np_reports_statements" name="Financial Statements" parent="menu_np_accounting_root" sequence="20">
+        <menuitem id="menu_np_report_trial_balance" name="Trial Balance" action="action_np_report_trial_balance" sequence="10"/>
+        <menuitem id="menu_np_report_profit_loss" name="Profit and Loss" action="action_np_report_profit_loss" sequence="20"/>
+        <menuitem id="menu_np_report_balance_sheet" name="Balance Sheet" action="action_np_report_balance_sheet" sequence="30"/>
+    </menuitem>
+
+    <menuitem id="menu_np_reports_books" name="Books" parent="menu_np_accounting_root" sequence="30">
+        <menuitem id="menu_np_report_day_book" name="Day Book" action="action_np_report_day_book" sequence="10"/>
+        <menuitem id="menu_np_report_general_ledger" name="General Ledger" action="action_np_report_general_ledger" sequence="20"/>
+        <menuitem id="menu_np_report_cash_book" name="Cash Book" action="action_np_report_cash_book" sequence="30"/>
+        <menuitem id="menu_np_report_bank_book" name="Bank Book" action="action_np_report_bank_book" sequence="40"/>
+    </menuitem>
+
+    <menuitem id="menu_np_reports_partners" name="Partner Reports" parent="menu_np_accounting_root" sequence="40">
+        <menuitem id="menu_np_report_partner_ledger" name="Partner Ledger" action="action_np_report_partner_ledger" sequence="10"/>
+        <menuitem id="menu_np_report_aged_receivable" name="Aged Receivables" action="action_np_report_aged_receivable" sequence="20"/>
+        <menuitem id="menu_np_report_aged_payable" name="Aged Payables" action="action_np_report_aged_payable" sequence="30"/>
+    </menuitem>
+
+    <menuitem id="menu_np_reports_tax" name="Tax (IRD)" parent="menu_np_accounting_root" sequence="50">
+        <menuitem id="menu_np_report_vat_sales" name="VAT Sales Register" action="action_np_report_vat_sales" sequence="10"/>
+        <menuitem id="menu_np_report_vat_purchase" name="VAT Purchase Register" action="action_np_report_vat_purchase" sequence="20"/>
+        <menuitem id="menu_np_report_vat_summary" name="VAT Summary" action="action_np_report_vat_summary" sequence="30"/>
+        <menuitem id="menu_np_report_tds" name="TDS Report" action="action_np_report_tds" sequence="40"/>
+    </menuitem>
+
+    <menuitem id="menu_np_accounting_configuration" name="Configuration" parent="menu_np_accounting_root" sequence="90"
+              groups="account.group_account_manager">
+        <menuitem id="menu_np_chart_of_accounts" name="Chart of Accounts" action="account.action_account_form" sequence="10"/>
+        <menuitem id="menu_np_journals" name="Journals" action="account.action_account_journal_form" sequence="20"/>
+        <menuitem id="menu_np_taxes" name="Taxes" action="account.action_tax_form" sequence="30"/>
+        <menuitem id="menu_np_fiscal_positions" name="Fiscal Positions" action="account.action_account_fiscal_position_form" sequence="40"/>
+    </menuitem>
+</odoo>

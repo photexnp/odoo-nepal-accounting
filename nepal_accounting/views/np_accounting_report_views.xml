@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="np_accounting_report_view_form" model="ir.ui.view">
+        <field name="name">np.accounting.report.form</field>
+        <field name="model">np.accounting.report</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group string="Period">
+                        <field name="report_type" invisible="1"/>
+                        <field name="is_as_of_report" invisible="1"/>
+                        <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        <field name="period_type" widget="radio" options="{'horizontal': true}"/>
+                        <field name="fiscal_year" invisible="period_type == 'custom'"/>
+                        <field name="bs_month" invisible="period_type != 'month'" required="period_type == 'month'"/>
+                        <field name="date_from" invisible="is_as_of_report" readonly="period_type != 'custom'" force_save="1"/>
+                        <field name="date_from_bs" invisible="is_as_of_report"/>
+                        <field name="date_to" string="As of" invisible="not is_as_of_report" readonly="period_type != 'custom'" force_save="1"/>
+                        <field name="date_to" invisible="is_as_of_report" readonly="period_type != 'custom'" force_save="1"/>
+                        <field name="date_to_bs"/>
+                    </group>
+                    <group string="Filters">
+                        <field name="target_move" widget="radio"/>
+                        <field name="journal_ids" widget="many2many_tags" options="{'no_create': True}"
+                               invisible="report_type in ('balance_sheet', 'aged_receivable', 'aged_payable')"/>
+                        <field name="account_ids" widget="many2many_tags" options="{'no_create': True}"
+                               invisible="report_type not in ('trial_balance', 'general_ledger', 'cash_book', 'bank_book')"/>
+                        <field name="partner_type" invisible="report_type != 'partner_ledger'"/>
+                        <field name="partner_ids" widget="many2many_tags" options="{'no_create': True}"
+                               invisible="report_type not in ('partner_ledger', 'aged_receivable', 'aged_payable', 'vat_sales', 'vat_purchase', 'tds')"/>
+                        <field name="show_zero_balance" invisible="report_type != 'trial_balance'"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_view" string="View" type="object" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_print" string="Print PDF" type="object" class="btn-secondary" data-hotkey="w"/>
+                    <button name="action_excel" string="Excel" type="object" class="btn-secondary" data-hotkey="e"/>
+                    <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,205 @@
+import io
+from datetime import date
+
+import openpyxl
+
+from odoo import Command
+from odoo.tests import HttpCase, tagged
+
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.addons.nepal_accounting.tools import bs_calendar
+
+
+@tagged('post_install_l10n', 'post_install', '-at_install')
+class TestNpAccountingReports(AccountTestInvoicingCommon, HttpCase):
+
+    @classmethod
+    @AccountTestInvoicingCommon.setup_country('np')
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.ChartTemplate = cls.env['account.chart.template']
+        cls.vat_sale = cls.ChartTemplate.ref('l10n_np_tax_sale_vat_13')
+        cls.vat_purchase = cls.ChartTemplate.ref('l10n_np_tax_purchase_vat_13')
+        cls.export_sale = cls.ChartTemplate.ref('l10n_np_tax_sale_export')
+        cls.tds_15 = cls.ChartTemplate.ref('l10n_np_tax_purchase_tds_15')
+        cls.partner_a.vat = '601111111'
+        cls.partner_b.vat = '602222222'
+        cls.bank_journal = cls.company_data['default_journal_bank']
+
+        # FY 2082/83 runs from 2025-07-17 to 2026-07-16
+        cls.invoice = cls._post_move('out_invoice', cls.partner_a, '2025-08-01', 10000, cls.vat_sale)
+        cls.export_invoice = cls._post_move('out_invoice', cls.partner_b, '2025-09-15', 4000, cls.export_sale)
+        cls.refund = cls._post_move('out_refund', cls.partner_a, '2025-10-01', 1000, cls.vat_sale)
+        cls.bill = cls._post_move('in_invoice', cls.partner_b, '2025-08-05', 5000, cls.vat_purchase, ref='SUP-778')
+        cls.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=cls.invoice.ids,
+        ).create({'payment_date': '2025-08-20', 'journal_id': cls.bank_journal.id})._create_payments()
+
+        accounts = cls.env['account.account'].search(cls.env['account.account']._check_company_domain(cls.env.company))
+        cls.rent = accounts.filtered(lambda a: a.code == '520200')
+        cls.tds_payable = accounts.filtered(lambda a: a.code == '220200')
+        cls.capital = accounts.filtered(lambda a: a.code == '310100')
+        tds_repartition = cls.tds_15.invoice_repartition_line_ids.filtered(lambda line: line.repartition_type == 'tax')
+        cls.rent_entry = cls.env['account.move'].create({
+            'move_type': 'entry',
+            'date': '2025-08-10',
+            'ref': "Rent of Shrawan",
+            'line_ids': [
+                Command.create({'account_id': cls.rent.id, 'name': "Office rent", 'debit': 20000}),
+                Command.create({
+                    'account_id': cls.tds_payable.id, 'name': "TDS on rent", 'credit': 3000,
+                    'partner_id': cls.partner_b.id, 'tax_repartition_line_id': tds_repartition.id,
+                    'tax_base_amount': 20000,
+                }),
+                Command.create({'account_id': cls.bank_journal.default_account_id.id, 'name': "Rent paid", 'credit': 17000}),
+            ],
+        })
+        cls.rent_entry.action_post()
+        cls.capital_entry = cls.env['account.move'].create({
+            'move_type': 'entry',
+            'date': '2025-07-20',
+            'line_ids': [
+                Command.create({'account_id': cls.bank_journal.default_account_id.id, 'debit': 100000}),
+                Command.create({'account_id': cls.capital.id, 'credit': 100000}),
+            ],
+        })
+        cls.capital_entry.action_post()
+
+    @classmethod
+    def _post_move(cls, move_type, partner, invoice_date, price, tax, ref=None):
+        move = cls.env['account.move'].create({
+            'move_type': move_type,
+            'partner_id': partner.id,
+            'invoice_date': invoice_date,
+            'ref': ref,
+            'invoice_line_ids': [Command.create({
+                'name': "Goods", 'quantity': 1, 'price_unit': price, 'tax_ids': [Command.set(tax.ids)],
+            })],
+        })
+        move.action_post()
+        return move
+
+    def _report(self, report_type, **values):
+        wizard = self.env['np.accounting.report'].create({
+            'report_type': report_type, 'period_type': 'fiscal_year', 'fiscal_year': '2082', **values,
+        })
+        return wizard, wizard._get_report_data()
+
+    def _column(self, data, label):
+        return [column['label'] for column in data['columns']].index(label)
+
+    def _total(self, data):
+        return next(row for row in reversed(data['rows']) if row['style'] == 'total')['cells']
+
+    def test_fiscal_year_periods(self):
+        wizard, data = self._report('trial_balance')
+        self.assertEqual((wizard.date_from, wizard.date_to), (date(2025, 7, 17), date(2026, 7, 16)))
+        self.assertEqual(wizard.date_from_bs, '2082-04-01')
+        self.assertTrue(data['period'].startswith('FY 2082/83: 2082-04-01 to 2083-03-'))
+        wizard.write({'period_type': 'month', 'bs_month': '8'})
+        self.assertEqual((wizard.date_from_bs, wizard.date_to_bs), ('2082-08-01', '2082-08-29'))
+        self.assertEqual(bs_calendar.fiscal_year_of(date(2025, 7, 16)), 2081)
+
+    def test_trial_balance_balances(self):
+        _wizard, data = self._report('trial_balance')
+        total = self._total(data)
+        self.assertEqual(total[2:4], [0.0, 0.0], "no opening balance before the first entries")
+        self.assertEqual(total[4], total[5], "debits equal credits")
+        self.assertEqual(total[6], total[7], "closing debits equal closing credits")
+        self.assertFalse(data['notes'])
+        rows = {row['cells'][0]: row['cells'] for row in data['rows'] if row['style'] == 'line'}
+        self.assertEqual(rows['220100'][7], 1170.0, "output VAT: 1300 - 130 on the credit note")
+        self.assertEqual(rows['520200'][6], 20000.0)
+
+    def test_profit_loss_and_balance_sheet_agree(self):
+        _wizard, profit_loss = self._report('profit_loss')
+        net = self._total(profit_loss)[1]
+        # 10000 + 4000 - 1000 of sales, 5000 of purchases and 20000 of rent
+        self.assertEqual(net, -12000.0)
+        _wizard, balance_sheet = self._report('balance_sheet')
+        self.assertFalse(balance_sheet['notes'], "assets equal equity and liabilities")
+        rows = {row['cells'][0]: row['cells'][1] for row in balance_sheet['rows']}
+        self.assertEqual(rows["Profit (Loss) for the Current Year"], -12000.0)
+        self.assertEqual(rows["Total Assets"], rows["Total Equity and Liabilities"])
+
+    def test_day_book(self):
+        _wizard, data = self._report('day_book')
+        headers = [row['cells'][0] for row in data['rows'] if row['style'] == 'header']
+        self.assertIn('2082-04-25 BS (2025-08-10)', headers)
+        total = self._total(data)
+        self.assertEqual(total[5], total[6])
+        entries = {row['cells'][0] for row in data['rows'] if row['style'] == 'line'}
+        self.assertIn(self.rent_entry.name, entries)
+
+    def test_bank_book_and_partner_ledger(self):
+        _wizard, data = self._report('bank_book')
+        closings = [row['cells'][8] for row in data['rows'] if row['style'] == 'total']
+        # 100000 of capital - 17000 of rent on the bank account, and the 11300 received
+        # still on the outstanding receipts account
+        self.assertEqual(sorted(closings), [11300.0, 83000.0])
+        _wizard, data = self._report('partner_ledger', partner_type='customer', partner_ids=[Command.set(self.partner_a.ids)])
+        self.assertTrue(data['rows'][0]['cells'][0].endswith('(PAN 601111111)'))
+        closing = next(row for row in data['rows'] if row['style'] == 'total')['cells']
+        self.assertEqual(closing[8], -1130.0, "the credit note is still open")
+
+    def test_aged_receivable(self):
+        _wizard, data = self._report('aged_receivable', period_type='custom', date_from='2025-07-17', date_to='2025-12-31')
+        rows = {row['cells'][0]: row['cells'] for row in data['rows'] if row['style'] == 'line'}
+        self.assertEqual(rows[self.partner_b.name][-1], 4000.0)
+        self.assertEqual(rows[self.partner_a.name][-1], -1130.0)
+        self.assertNotIn(self.invoice.amount_total, [cell for row in rows.values() for cell in row])
+
+    def test_vat_registers_and_summary(self):
+        _wizard, sales = self._report('vat_sales')
+        rows = {row['cells'][1]: row['cells'] for row in sales['rows'] if row['style'] == 'line'}
+        self.assertEqual(rows[self.invoice.name], ['2082-04-16', self.invoice.name, self.partner_a.name, '601111111', 11300.0, 0.0, 0.0, 10000.0, 1300.0])
+        self.assertEqual(rows[self.export_invoice.name][4:], [4000.0, 0.0, 4000.0, 0.0, 0.0])
+        self.assertEqual(rows[self.refund.name][4:], [-1130.0, 0.0, 0.0, -1000.0, -130.0])
+        _wizard, purchases = self._report('vat_purchase')
+        row = next(row for row in purchases['rows'] if row['style'] == 'line')['cells']
+        self.assertEqual(row[1:4], ['SUP-778', self.partner_b.name, '602222222'])
+        self.assertEqual(row[4:8], [5650.0, 0.0, 5000.0, 650.0])
+        _wizard, summary = self._report('vat_summary')
+        self.assertEqual(self._total(summary)[1:], [1170.0, 650.0, 520.0])
+
+    def test_tds_report(self):
+        _wizard, data = self._report('tds')
+        row = next(row for row in data['rows'] if row['style'] == 'line')['cells']
+        self.assertEqual(row[2:], [self.partner_b.name, '602222222', 'TDS 15%', 20000.0, 3000.0])
+
+    def _accountant(self, login):
+        return self.env['res.users'].create({
+            'name': login, 'login': login, 'password': login,
+            'group_ids': [Command.set(self.env.ref('account.group_account_manager').ids)],
+            'company_id': self.env.company.id, 'company_ids': [Command.set(self.env.company.ids)],
+        })
+
+    def test_html_and_excel_outputs(self):
+        wizard, _data = self._report('trial_balance')
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'nepal_accounting.action_report_np_accounting_pdf', wizard.ids,
+        )[0].decode()
+        self.assertIn('Trial Balance', html)
+        self.assertIn('2082-04-01', html)
+        self.assertEqual(wizard.action_view()['report_type'], 'qweb-html')
+        report = self.env['ir.actions.report']._get_report_from_name('nepal_accounting.report_np_accounting')
+        self.assertEqual(report.paperformat_id.orientation, 'Landscape')
+        accountant = self._accountant('np_accountant')
+        wizard = self.env['np.accounting.report'].with_user(accountant).create({
+            'report_type': 'trial_balance', 'fiscal_year': '2082',
+        })
+        self.authenticate(accountant.login, accountant.login)
+        response = self.url_open(f'/nepal_accounting/report/xlsx/{wizard.id}')
+        response.raise_for_status()
+        sheet = openpyxl.load_workbook(io.BytesIO(response.content)).active
+        self.assertEqual(sheet['A1'].value, 'Trial Balance')
+        self.assertEqual(sheet['A5'].value, 'Code')
+        amounts = [cell.value for row in sheet.iter_rows(min_row=6) for cell in row[2:] if isinstance(cell.value, (int, float))]
+        self.assertIn(20000.0, amounts)
+
+    def test_other_users_cannot_download_a_report(self):
+        wizard, _data = self._report('trial_balance')
+        other = self._accountant('other_np_accountant')
+        self.authenticate(other.login, other.login)
+        response = self.url_open(f'/nepal_accounting/report/xlsx/{wizard.id}')
+        self.assertNotEqual(response.status_code, 200)

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_np_accounting">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="report" t-value="reports[o.id]"/>
+                <t t-call="web.internal_layout">
+                    <div class="page o_np_accounting_report">
+                        <h3 class="mb-0" t-out="report['title']"/>
+                        <div class="mb-1"><strong t-out="report['company'].name"/><span t-if="report['company'].vat">, PAN <t t-out="report['company'].vat"/></span></div>
+                        <div class="mb-3 text-muted" t-out="report['period']"/>
+                        <table class="table table-sm o_np_accounting_table" style="font-size: 11px;">
+                            <thead>
+                                <tr>
+                                    <t t-foreach="report['columns']" t-as="column">
+                                        <th t-att-class="'text-end' if column['type'] == 'amount' else 'text-start'" t-out="column['label']"/>
+                                    </t>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="report['rows']" t-as="row">
+                                    <tr t-att-class="{'header': 'fw-bold table-light', 'subtotal': 'fw-bold', 'total': 'fw-bold border-top border-dark'}.get(row['style'], '')">
+                                        <t t-foreach="row['cells']" t-as="cell">
+                                            <t t-set="column" t-value="report['columns'][cell_index]"/>
+                                            <td t-if="column['type'] == 'amount'" class="text-end text-nowrap">
+                                                <t t-if="cell is not None" t-out="cell" t-options="{'widget': 'float', 'precision': o.currency_id.decimal_places}"/>
+                                            </td>
+                                            <td t-else="" t-att-style="'padding-left: %spx' % (6 + 14 * row['level']) if cell_first else None">
+                                                <t t-if="cell is not None" t-out="cell"/>
+                                            </td>
+                                        </t>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                        <p t-foreach="report['notes']" t-as="note" class="fw-bold" t-out="note"/>
+                        <p t-if="not report['rows']" class="text-muted">No entries for this period.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

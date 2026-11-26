@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_np_accounting_landscape" model="report.paperformat">
+        <field name="name">Nepal Accounting (A4 Landscape)</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">20</field>
+        <field name="margin_bottom">15</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_spacing">12</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_np_accounting_pdf" model="ir.actions.report">
+        <field name="name">Nepal Accounting Report</field>
+        <field name="model">np.accounting.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">nepal_accounting.report_np_accounting</field>
+        <field name="paperformat_id" ref="paperformat_np_accounting_landscape"/>
+        <field name="print_report_name">'%s - %s' % (dict(object._fields['report_type'].selection).get(object.report_type), object.date_to_bs)</field>
+    </record>
+</odoo>
