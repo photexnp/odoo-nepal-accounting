@@ -1,0 +1,5 @@
+"id","name","country_id"
+"l10n_np_tax_group_vat_13","VAT 13%","base.np"
+"l10n_np_tax_group_exempt","VAT Exempt","base.np"
+"l10n_np_tax_group_zero_rated","Zero-rated (Export)","base.np"
+"l10n_np_tax_group_tds","TDS","base.np"
