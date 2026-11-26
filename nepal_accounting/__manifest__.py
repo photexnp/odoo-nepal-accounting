@@ -1,6 +1,6 @@
 {
     'name': "Nepal Accounting",
-    'version': '20.0.1.0.0',
+    'version': '20.0.1.1.0',
     'category': 'Accounting/Accounting',
     'summary': "Journal entries, Day Book and financial reports for Nepal, in Bikram Sambat",
     'description': """
