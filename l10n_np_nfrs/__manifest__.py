@@ -29,4 +29,8 @@ Nepal accounting localization
     ],
     'images': ['static/description/banner.png'],
     'license': 'LGPL-3',
+    'price': 27,
+    'currency': 'USD',
+    'support': 'https://github.com/photexnp/odoo-nepal-accounting/issues',
+    'buy_now_url': 'https://photexbot.com/downloads/l10n_np_nfrs',
 }

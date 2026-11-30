@@ -25,4 +25,8 @@ with Bikram Sambat dates. Each report can be viewed, printed as PDF or exported 
     'images': ['static/description/banner.png'],
     'application': True,
     'license': 'LGPL-3',
+    'price': 27,
+    'currency': 'USD',
+    'support': 'https://github.com/photexnp/odoo-nepal-accounting/issues',
+    'buy_now_url': 'https://photexbot.com/downloads/nepal_accounting',
 }
